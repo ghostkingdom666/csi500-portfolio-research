@@ -1,0 +1,78 @@
+{
+  "task": "task03-csi300",
+  "generated_at": "2026-11-29T09:12:17+00:00",
+  "data_version": "csi300_20250331_baostock_v1",
+  "entry_date": "2025-03-31",
+  "test_start": "2025-04-01",
+  "test_end": "2025-04-30",
+  "n_test_return_days": 21,
+  "protocol": {
+    "data_version": "csi300_20250331_baostock_v1",
+    "evaluation": {
+      "v0": 1.0,
+      "D": 252,
+      "rf": 0.0,
+      "ddof": 1,
+      "entry": "2025-03-31 收盘建仓",
+      "first_return": "2025-04-01 起收盘到收盘",
+      "holding": "一次建仓持有，权重随价格漂移",
+      "cost": "零成本，未模拟费用与冲击"
+    },
+    "benchmarks": {
+      "equal": {
+        "role": "main"
+      },
+      "mv": {
+        "sigma_max_daily": 0.02,
+        "role": "main"
+      },
+      "cvar": [
+        {
+          "alpha": 0.95,
+          "loss_max": 0.017,
+          "role": "main"
+        }
+      ],
+      "var_heuristic": {
+        "alpha": 0.95,
+        "loss_max": 0.017,
+        "budget": 3000,
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "warm_start": [
+          "cvar_a95"
+        ],
+        "role": "seed 0 主情景，三个种子全部保留"
+      }
+    },
+    "parameter_basis": {
+      "estimation": "2023-07-03..2025-03-31, 423x299",
+      "equal_daily_sd": 0.012431,
+      "equal_ann_vol": 0.1973,
+      "equal_var95": 0.016165,
+      "equal_cvar95": 0.02386,
+      "min_variance_vol": 0.006647,
+      "note": "sigma_max=0.02 约为等权日波动的 1.61 倍；loss_max=0.017 约为等权 CVaR95 的 0.71 倍。alpha=0.99 未采用：T(1-alpha)=4.23 个尾部样本。参数只读估计期；检验期结果已公开，故为回溯设定，不称事前登记。"
+    },
+    "var_note": "VaR 候选含等权、299 个单资产顶点、CVaR95 解与 Dirichlet(1) 随机点。由于 CVaR>=VaR，CVaR 解同时满足 VaR 限额且在候选中估计期均值最高，三个种子都会选中它，VaR 行与 CVaR 行相同；这是启发式退化，不代表两个问题的全局解相同。"
+  },
+  "inputs": {
+    "estimation_returns.csv": "0d0c06be17ed4de5873b8b288a54d844a1118fb82da8bc94bb8f76377ae39000",
+    "holding_returns.csv": "140254eedc459af50c731da3be0d52160c9b23bfcd634f531a9185af973159ab",
+    "benchmark_returns.csv": "56ecca5a41961c4db0080e3c64c582eb4134c8470356031a5ee76fcfc871a001",
+    "entry_status.csv": "12a3d81c5b0c616b3e69d99ab130d7ae52821df6b68da9f8b9610edd71b2f26c"
+  },
+  "environment": {
+    "python": "3.14.6",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "scipy": "1.18.0"
+  },
+  "checks_passed": 41,
+  "checks_total": 41,
+  "verification_passed": 8,
+  "verification_total": 8
+}

@@ -1,0 +1,8 @@
+[PASS] task02:l1_cv:metrics_reproduced :: max diff=1.332e-14
+[PASS] task02:l1_cv:nav_reproduced :: max diff=8.882e-16
+[PASS] task02:paper_style:metrics_reproduced :: max diff=1.776e-14
+[PASS] task02:paper_style:nav_reproduced :: max diff=6.661e-16
+[PASS] task02:l1_eta_0.01:metrics_reproduced :: max diff=6.661e-15
+[PASS] task02:l1_eta_0.01:nav_reproduced :: max diff=6.661e-16
+[PASS] task02:equal:metrics_reproduced :: max diff=8.717e-13
+[PASS] task02:equal:nav_reproduced :: max diff=2.154e-14

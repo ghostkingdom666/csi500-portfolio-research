@@ -1,0 +1,29 @@
+{
+  "data_version": "csi300_20250331_baostock_v1",
+  "candidate_count": 300,
+  "selected_count": 299,
+  "estimation_T": 423,
+  "holding_T": 21,
+  "decision_date": "2025-03-31",
+  "entry_date": "2025-03-31",
+  "test_start": "2025-04-01",
+  "test_end": "2025-04-30",
+  "estimation_start": "2023-07-03",
+  "duplicate_keys": 0,
+  "missing_selected_estimation": 0,
+  "missing_selected_holding": 0,
+  "excluded_assets": [
+    {
+      "asset_id": "603296.SH",
+      "ipo_date": "2023-08-08",
+      "reason": "incomplete_estimation_history",
+      "missing_price_days": 27
+    }
+  ],
+  "suspended_rows": 115,
+  "entry_selected_suspensions": 0,
+  "entry_selected_near_limit": 0,
+  "limit_screen": "ST 5%, main board 10%, STAR/ChiNext 20%; abs(pctChg) within 0.2 percentage points of limit, for review only",
+  "returns": "back-adjusted close pct_change, decimal; no fill or winsorization",
+  "entry_assumption": "closing-price valuation on estimation cutoff, zero cost, no execution latency simulation"
+}
