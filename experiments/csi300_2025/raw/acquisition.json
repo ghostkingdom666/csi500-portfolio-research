@@ -1,0 +1,10 @@
+{
+  "source": "BaoStock",
+  "version": "00.9.40",
+  "acquired_utc": "2026-11-28T14:14:27.885348+00:00",
+  "start": "2023-06-30",
+  "end": "2025-04-30",
+  "adjusted_flag": "1",
+  "raw_flag": "3",
+  "snapshot_date": "2025-03-31"
+}

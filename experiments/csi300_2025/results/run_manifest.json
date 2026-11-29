@@ -1,0 +1,18 @@
+{
+  "python": "3.12.14",
+  "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.18.0",
+    "pandas": "3.0.3",
+    "pyscipopt": "6.3.0",
+    "baostock": "0.9.4"
+  },
+  "code_sha256": {
+    "task02/models.py": "df72f8238bb54eb894375825d9172422cb55b4c21a9e1ccad6738fcafa4e70e4",
+    "task02/cross_validation.py": "f5e10a70e11ebb64d4b6c26cb72de6159acf58454e544733afb46e4a24e73a6c",
+    "task03/evalcore.py": "7ce33e190c95ace8a7d19f7d67f5ca0905cf41283e3b242ef95799a8aca50ae5",
+    "analysis/portfolio_diagnostics.py": "8d3056143fde6060708d1d94216c26720612316e593daf1f2e652b76f35ef719",
+    "experiments/csi300_2025/run_models.py": "38ceeae00a03224f7ecd5bd99723819d013d6a459ff5e1537e743202e596188b"
+  },
+  "data_manifest_sha256": "e70e889ab985648fb1fc225335a2be84753b3b486801cef1281d615efdcacf4a"
+}

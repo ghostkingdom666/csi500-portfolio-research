@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "frozen_files": 613,
+  "model_weight_budgets": 4,
+  "kkt_objectives": 3,
+  "nav_reconstructions": 8,
+  "independent_return_and_drawdown_checks": 8,
+  "cv_folds": 10,
+  "cv_candidates": 1000,
+  "date_boundary": "passed",
+  "label_alignment": "passed"
+}

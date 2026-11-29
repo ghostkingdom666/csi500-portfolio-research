@@ -1,0 +1,60 @@
+................
+l1_cv optimal 7 10.7015676138748
+l1_eta_0 optimal 10 10.261886412660298
+l1_eta_0.0001 optimal 10 10.26222113281597
+l1_eta_0.001 optimal 10 10.265228904695574
+l1_eta_0.01 optimal 11 10.294840160291047
+l1_eta_0.1 optimal 9 10.544815374096606
+mv_continuous optimal 10 -0.0019519807380670284
+mv_cardinality optimal 5 -0.001814108131768538
+CV: verified 10 shuffled folds, 1000 candidates, lambda=0.232323232323
+l1_cv: verified 100 labelled weights, objective=10.7015676139
+l1_eta_0: verified 100 labelled weights, objective=10.2618864127
+l1_eta_0.0001: verified 100 labelled weights, objective=10.2622211328
+l1_eta_0.001: verified 100 labelled weights, objective=10.2652289047
+l1_eta_0.01: verified 100 labelled weights, objective=10.2948401603
+l1_eta_0.1: verified 100 labelled weights, objective=10.5448153741
+mv_continuous: verified 20 labelled weights, objective=-0.00195198073807
+mv_cardinality: verified 20 labelled weights, objective=-0.00181410813177
+----------------------------------------------------------------------
+Ran 16 tests in 16.491s
+
+OK
+test_buy_and_hold OK
+test_cvar_lp OK
+test_equal_weight OK
+test_estimation_risk_statistics_are_labeled_separately OK
+test_failed_status_is_preserved OK
+test_feasible_heuristic_status_validates_real_weights OK
+test_label_alignment OK
+test_metrics OK
+test_mv OK
+test_rebalanced OK
+test_run_exports_risks_and_preserves_heuristic_and_failure_states OK
+test_single_asset OK
+test_task02_rejects_delivery_without_l1_cv OK
+test_task02_rejects_different_weight_and_run_model_sets OK
+test_task02_rejects_mixed_statuses_inside_weight_rows OK
+test_task02_rejects_weight_and_run_status_mismatch OK
+test_var_cvar_hand OK
+test_var_heuristic OK
+test_var_warm_start_preserves_known_feasible_solution OK
+test_verify_detects_task02_provenance_drift OK
+test_weight_validation OK
+test_zero_vol_sharpe OK
+
+全部 22 组测试通过
+test_gmv_and_inverse_volatility_hand_solution OK
+test_invalid_history_returns_and_k_are_rejected OK
+test_inverse_volatility_zero_vol_is_an_explicit_failure OK
+test_low_volatility_uses_only_last_60_days OK
+test_momentum_exact_boundaries_and_skipped_recent_days OK
+test_gmv_and_inverse_volatility_hand_solution OK
+test_invalid_history_returns_and_k_are_rejected OK
+test_inverse_volatility_zero_vol_is_an_explicit_failure OK
+test_low_volatility_uses_only_last_60_days OK
+test_momentum_exact_boundaries_and_skipped_recent_days OK
+test_real_end_to_end_rules_dates_provenance_and_independent_verification OK
+test_top20_ties_are_broken_by_asset_id_after_column_reordering OK
+
+All 7 groups passed
