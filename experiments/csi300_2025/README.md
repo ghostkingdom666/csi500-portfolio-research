@@ -89,3 +89,15 @@ python experiments/csi300_2025/crosscheck.py
 verify.py从导出的系数和收益重新算目标、KKT、归一化、8条净值和收益/回撤，检查十折索引、候选排序、输入哈希及时间边界。验证结果见results/verification.json，实际运行记录见results/checks.log。需要重新获取未复权核查字段时运行acquire_details.py，复现已发表结果使用冻结快照。
 
 `crosscheck.py`用仓库留存的腾讯独立行情核对与本次名单重合的12股在3月31日、4月30日的24个原始收盘价（全部一致），输出results/source_crosscheck.csv。重新下载后复权与名单快照可运行`python experiments/csi300_2025/acquire_snapshot.py --output <新目录>`，下载结果另存以保留现有输入。
+
+## 任务3 公共评价补充（2026-11-29）
+
+`evaluate_task03.py` 复用仓库 `task03` 的 `evalcore`/`benchmarks`，在本实验的 21 天窗口上补齐四类基准（等权由任务2 交付，另补 MV、CVaR95、VaR 启发式），并独立复算任务2 的 4 个模型。结果、参数依据、VaR 退化说明与校验记录见 [results_task03/README.md](results_task03/README.md)。
+
+在仓库根目录运行：
+
+```bash
+python experiments/csi300_2025/evaluate_task03.py
+```
+
+该脚本只读本实验的 `data/` 与 `results/weights.csv`，输出到 `results_task03/`，不改动中证500交付。
