@@ -68,9 +68,9 @@ $$\min_{w\ge0}\|y-Rw\|_2^2+\lambda\sum_i w_i,\qquad u_i=w_i/\sum_jw_j.$$
 |同池等权|299|−3.48%|8.17%|−3.31%|
 |沪深300价格指数|—|−3.00%|7.67%|—|
 
-主模型在这21天里跑赢等权约10.45个百分点，最大回撤低于等权和指数。十折版比固定参数版高约2.19个百分点。本结果与中证500原窗口−60.88%共同保留，表明样本变化会影响结果。一个月结果不能推断长期有效，也不把月收益外推的年化数作为实际年度业绩。
+主模型在这21天里跑赢等权约10.45个百分点，最大回撤低于等权和指数。十折版比固定参数版高约2.19个百分点。一个月结果不能推断长期有效，也不把月收益外推的年化数作为实际年度业绩。
 
-第3人使用results/weights.csv中的invested_weight，并按asset_id对齐data/holding_returns.csv。第4人引用results/metrics.csv和本说明。原任务二的20股数量约束拓展继续见../../task02/README.md及../../task03/results/metrics.csv，本次沪深300补充不对其另选参数。
+第3人使用results/weights.csv中的invested_weight，并按asset_id对齐data/holding_returns.csv。第4人引用results/metrics.csv和本说明。
 
 ## 从冻结快照复跑
 
@@ -84,9 +84,10 @@ python experiments/csi300_2025/build_data.py
 python experiments/csi300_2025/run_models.py
 python experiments/csi300_2025/verify.py
 python experiments/csi300_2025/crosscheck.py
+python experiments/csi300_2025/evaluate_task03.py
 ```
 
-verify.py从导出的系数和收益重新算目标、KKT、归一化、8条净值和收益/回撤，检查十折索引、候选排序、输入哈希及时间边界。验证结果见results/verification.json，实际运行记录见results/checks.log。需要重新获取未复权核查字段时运行acquire_details.py，复现已发表结果使用冻结快照。
+verify.py从导出的系数和收益重新算目标、KKT、归一化、8条净值和收益/回撤，检查十折索引、候选排序、输入哈希及时间边界。验证结果见results/verification.json。需要重新获取未复权核查字段时运行acquire_details.py，复现已发表结果使用冻结快照。
 
 `crosscheck.py`用仓库留存的腾讯独立行情核对与本次名单重合的12股在3月31日、4月30日的24个原始收盘价（全部一致），输出results/source_crosscheck.csv。重新下载后复权与名单快照可运行`python experiments/csi300_2025/acquire_snapshot.py --output <新目录>`，下载结果另存以保留现有输入。
 
@@ -100,4 +101,4 @@ verify.py从导出的系数和收益重新算目标、KKT、归一化、8条净�
 python experiments/csi300_2025/evaluate_task03.py
 ```
 
-该脚本只读本实验的 `data/` 与 `results/weights.csv`，输出到 `results_task03/`，不改动中证500交付。
+该脚本只读本实验的 `data/` 与 `results/weights.csv`，输出到 `results_task03/`。
