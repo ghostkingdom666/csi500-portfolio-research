@@ -49,12 +49,21 @@ for code in sorted([*members.code, 'sh.000300']):
 panel = pd.DataFrame(panels)
 returns = panel.pct_change(fill_method=None).iloc[1:]
 returns.columns = [c[3:] + '.' + c[:2].upper() for c in returns.columns]
+log_returns = np.log(panel / panel.shift(1)).iloc[1:]
+log_returns.columns = [c[3:] + '.' + c[:2].upper() for c in log_returns.columns]
+assert log_returns.index.equals(returns.index)
+assert log_returns.columns.equals(returns.columns)
+assert np.isfinite(log_returns.stack().to_numpy(dtype=float)).all()
 train = returns.loc[:'2025-03-31'].drop(columns='000300.SH')
 keep = train.columns[train.notna().all()]
 hold = returns.loc['2025-04-01':, keep]
+log_train = log_returns.loc[:'2025-03-31'].drop(columns='000300.SH')[keep]
+log_hold = log_returns.loc['2025-04-01':, keep]
 assert train.shape[0] == 423 and hold.shape == (21, 299)
 assert np.isfinite(train[keep]).all().all() and np.isfinite(hold).all().all()
 assert (train[keep] > -1).all().all() and (hold > -1).all().all()
+assert log_train.index.equals(train.index) and log_train.columns.equals(train[keep].columns)
+assert log_hold.index.equals(hold.index) and log_hold.columns.equals(hold.columns)
 assets = members.merge(pd.DataFrame(quality), on='code', validate='one_to_one')
 assets['selected'] = assets.asset_id.isin(keep)
 assets['reason'] = np.where(assets.selected, 'complete_estimation_history', 'incomplete_estimation_history')
@@ -66,6 +75,10 @@ assets.to_csv(out / 'assets.csv', index=False, encoding='utf-8-sig')
 train[keep].to_csv(out / 'estimation_returns.csv')
 hold.to_csv(out / 'holding_returns.csv')
 returns[['000300.SH']].to_csv(out / 'benchmark_returns.csv')
+log_returns.drop(columns='000300.SH').to_csv(out / 'log_returns_wide.csv')
+log_train.to_csv(out / 'estimation_log_returns.csv')
+log_hold.to_csv(out / 'holding_log_returns.csv')
+log_returns[['000300.SH']].to_csv(out / 'benchmark_log_returns.csv')
 exceptions = long.loc[long.tradestatus.eq(0) | long.near_limit_screen | long.one_price_session]
 exceptions.to_csv(out / 'status_exceptions.csv', index=False)
 entry = long.loc[long.date.eq('2025-03-31')].copy()
@@ -80,6 +93,10 @@ report = dict(data_version='csi300_20250331_baostock_v1', candidate_count=300, s
               entry_selected_near_limit=int((entry.selected & entry.near_limit_screen).sum()),
               limit_screen='ST 5%, main board 10%, STAR/ChiNext 20%; abs(pctChg) within 0.2 percentage points of limit, for review only',
               returns='back-adjusted close pct_change, decimal; no fill or winsorization',
+              log_returns='natural log(back-adjusted close_t / back-adjusted close_t-1), decimal; no fill or winsorization',
+              log_return_files=['log_returns_wide.csv', 'estimation_log_returns.csv',
+                                'holding_log_returns.csv', 'benchmark_log_returns.csv'],
+              model_input_return_basis='simple returns; log-return files are parallel derived data and do not alter frozen model inputs',
               entry_assumption='closing-price valuation on estimation cutoff, zero cost, no execution latency simulation')
 (out / 'quality.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
 manifest = {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()

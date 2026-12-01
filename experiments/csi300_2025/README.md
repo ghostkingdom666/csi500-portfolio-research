@@ -33,6 +33,14 @@
 |data/status_exceptions.csv|停牌、一字价格及接近涨跌幅限制的记录|
 |data/quality.json、manifest.json|质量统计、日期说明与逐文件SHA256|
 
+另提供平行的自然对数收益数据：`data/log_returns_wide.csv`（完整300只股票池）、`data/estimation_log_returns.csv`（423×299）、`data/holding_log_returns.csv`（21×299）和`data/benchmark_log_returns.csv`。定义为
+\[g_{i,t}=\ln(P^{adj}_{i,t}/P^{adj}_{i,t-1})=\ln(1+r_{i,t}),\]
+其中价格为后复权收盘价，收益为小数。日期、资产列顺序、缺失规则与简单收益数据一致；不填补缺失，也不对极端收益裁剪。新增数据是并行口径，当前冻结模型的输入仍为原有简单收益矩阵。
+
+组合层不能直接将各股票的对数收益按权重相加。每日再平衡组合应按
+\[g_{p,t}=\ln\left(\sum_i u_i e^{g_{i,t}}\right)\]
+计算。一次建仓后持有时，权重会随价格漂移；应从组合净值的相邻日对数差计算，或先更新期初权重再用同一聚合式。`task03/evalcore.py` 的 `portfolio_log_returns` 提供这两种组合持有规则的计算接口。
+
 成交量单位为股，成交额单位为元，价格为元。收益使用后复权收盘价比值。近涨跌幅限制按主板10%、ST5%、科创/创业板20%的阈值预筛，容差0.2个百分点，用于定位检查记录。收盘有成交不代表任意资金规模都能按该价成交。2025年3月底的名单回溯至2023年，估计样本仍有成分选择效应。
 
 ## 任务二的模型与实现
@@ -81,6 +89,7 @@ python -m pip install -r experiments/csi300_2025/requirements.txt
 $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
 python experiments/csi300_2025/build_data.py
+python experiments/csi300_2025/build_log_returns.py
 python experiments/csi300_2025/run_models.py
 python experiments/csi300_2025/verify.py
 python experiments/csi300_2025/crosscheck.py

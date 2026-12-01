@@ -25,5 +25,13 @@
   "entry_selected_near_limit": 0,
   "limit_screen": "ST 5%, main board 10%, STAR/ChiNext 20%; abs(pctChg) within 0.2 percentage points of limit, for review only",
   "returns": "back-adjusted close pct_change, decimal; no fill or winsorization",
-  "entry_assumption": "closing-price valuation on estimation cutoff, zero cost, no execution latency simulation"
+  "entry_assumption": "closing-price valuation on estimation cutoff, zero cost, no execution latency simulation",
+  "log_returns": "natural log(adjusted_close_t / adjusted_close_t_minus_1), decimal; no fill or winsorization",
+  "log_return_files": [
+    "log_returns_wide.csv",
+    "estimation_log_returns.csv",
+    "holding_log_returns.csv",
+    "benchmark_log_returns.csv"
+  ],
+  "model_input_return_basis": "simple returns; log-return files are parallel derived data and do not alter frozen model inputs"
 }

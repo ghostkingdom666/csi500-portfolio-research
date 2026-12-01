@@ -605,11 +605,15 @@
   "raw/unadjusted/sz.300999.csv": "69972c4273f3f5f5a0a29d328d76b0e163b969d2024b6deefa1812730f608a55",
   "raw/unadjusted/sz.301269.csv": "db86830699f540dc2dd63bd76c76864cc875d9aae456839d887d01169e25d080",
   "data/assets.csv": "c38d7a99469ede6bdeb27416c096362d508641d95704e503c771bfd0c23bdf7b",
+  "data/benchmark_log_returns.csv": "9945f509b38feea81634b6e3e3d2074702db4bd87ba1878e4de77800b714dfbd",
   "data/benchmark_returns.csv": "56ecca5a41961c4db0080e3c64c582eb4134c8470356031a5ee76fcfc871a001",
   "data/entry_status.csv": "12a3d81c5b0c616b3e69d99ab130d7ae52821df6b68da9f8b9610edd71b2f26c",
+  "data/estimation_log_returns.csv": "1492969d3d569436db8e33155a92729011d97b6ed98973e1a3e307dbd87f55db",
   "data/estimation_returns.csv": "0d0c06be17ed4de5873b8b288a54d844a1118fb82da8bc94bb8f76377ae39000",
+  "data/holding_log_returns.csv": "16a160f2156bcdadf26bfb428a11ef326b2a71879ddf4f1c4dd6a3182749f02e",
   "data/holding_returns.csv": "140254eedc459af50c731da3be0d52160c9b23bfcd634f531a9185af973159ab",
+  "data/log_returns_wide.csv": "609d8e0a3ff60a169497df3cc4dedd2ba2f0db6c9ed6540e4034727cbff0ee88",
   "data/prices_long.csv": "33e5b5e285f1b4e930b2a2f8e13f16d894bedaf83c42ba27297f786030464d9b",
-  "data/quality.json": "c641a616282286f535e7710fc5ad0a416e6105414baae51e137f10d2344b7ac6",
+  "data/quality.json": "aca79a50a9d4825e6e6a7b7919a6bd2ae66f18180478d019194ea2a1054a1a55",
   "data/status_exceptions.csv": "1eab7a985299d304740911a8d29420b09322bef390f32a750ae6117ec91a526f"
 }

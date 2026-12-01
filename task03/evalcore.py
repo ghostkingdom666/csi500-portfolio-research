@@ -79,6 +79,39 @@ def rebalanced_nav(u, returns: pd.DataFrame, entry_date,
     return pd.Series(np.concatenate([[v0], values]), index=index, name="nav_rebalanced")
 
 
+def portfolio_log_returns(u, asset_log_returns: pd.DataFrame,
+                          policy: str = "buy_hold") -> pd.Series:
+    """由资产对数收益构造组合对数收益，不直接对资产对数收益加权。
+
+    daily_rebalanced 使用 g_p,t = log(sum_i u_i * exp(g_i,t))。
+    buy_hold 先累积各资产增长因子，再计算每日组合净值的对数差分；
+    这等价于用当日开始时漂移后的持仓权重代入同一聚合公式。
+    """
+    g = asset_log_returns.to_numpy(dtype=float)
+    w = np.asarray(u, dtype=float)
+    if g.ndim != 2 or g.size == 0 or not np.isfinite(g).all():
+        raise ValueError("资产对数收益必须是非空且有限的 T×N 矩阵")
+    if w.shape != (g.shape[1],) or not np.isfinite(w).all():
+        raise ValueError("权重维度不匹配或含非有限值")
+    if (w < 0).any() or not np.isclose(w.sum(), 1.0, atol=1e-8, rtol=0.0):
+        raise ValueError("权重必须非负且和为 1")
+    if policy not in {"buy_hold", "daily_rebalanced"}:
+        raise ValueError("policy 必须是 buy_hold 或 daily_rebalanced")
+    log_w = np.full(w.shape, -np.inf, dtype=float)
+    positive = w > 0
+    log_w[positive] = np.log(w[positive])
+
+    if policy == "daily_rebalanced":
+        # logsumexp 避免直接 exp(g) 在极端值下溢出/溢出。
+        from scipy.special import logsumexp
+        values = logsumexp(log_w[None, :] + g, axis=1)
+    else:
+        from scipy.special import logsumexp
+        log_nav = logsumexp(log_w[None, :] + np.cumsum(g, axis=0), axis=1)
+        values = np.diff(np.concatenate([[0.0], log_nav]))
+    return pd.Series(values, index=asset_log_returns.index, name=f"portfolio_log_return_{policy}")
+
+
 def performance_metrics(nav: pd.Series, rf: float = 0.0, D: int = 252) -> dict:
     """由净值序列计算统一指标；nav[0]=V0。零波动或样本不足时 Sharpe 返回 None。"""
     v = np.asarray(nav, dtype=float)
