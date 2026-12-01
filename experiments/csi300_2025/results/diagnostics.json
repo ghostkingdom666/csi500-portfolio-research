@@ -2,7 +2,7 @@
   {
     "model_id": "paper_style",
     "lambda_value": 0.43434343434343436,
-    "seconds": 3.8817819000105374,
+    "seconds": 3.8421206999919377,
     "status": "optimal",
     "holdings": 9,
     "max_weight": 0.1921673815165507,
@@ -17,7 +17,7 @@
   {
     "model_id": "l1_cv",
     "lambda_value": 0.2727272727272727,
-    "seconds": 24.080672200012486,
+    "seconds": 23.503966199990828,
     "status": "optimal",
     "holdings": 13,
     "max_weight": 0.1635942843913417,
@@ -32,7 +32,7 @@
   {
     "model_id": "l1_eta_0.01",
     "lambda_value": 0.01758451372705483,
-    "seconds": 0.02805869997246191,
+    "seconds": 0.027447600034065545,
     "status": "optimal",
     "holdings": 13,
     "max_weight": 0.2034321675545037,

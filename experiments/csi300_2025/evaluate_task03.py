@@ -1,4 +1,4 @@
-"""任务3：沪深300同期实验的公共评价与四类基准（不修改中证500交付）。
+"""任务3：沪深300同期实验的公共评价与四类基准。
 
 读取 experiments/csi300_2025/data 与 results/weights.csv，复用仓库 task03 的
 evalcore 与 benchmarks，输出到 experiments/csi300_2025/results_task03/。
