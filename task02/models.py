@@ -2,7 +2,6 @@
 import time
 import numpy as np
 from scipy import special, optimize
-from pyscipopt import Model, quicksum
 
 
 def adjusted_theta(s, t, n):
@@ -65,49 +64,3 @@ def lasso(R, y, lam):
     return w, dict(status=status,solver=solver,objective=r@r+lam*w.sum(),
                    primal_violation=primal,dual_violation=dual,complementarity=comp,
                    seconds=time.perf_counter()-start)
-
-
-def extension(R, gamma, cap, k=None, limit=120):
-    n = R.shape[1]
-    if gamma <= 0 or not 0 < cap <= 1 or (k is not None and (k < 1 or int(k)!=k)):
-        raise ValueError("invalid_extension_parameters")
-    if min(n,k or n)*cap < 1-1e-12:
-        return None, dict(status="infeasible",reason="insufficient_capacity")
-    start = time.perf_counter()
-    mu, cov = R.mean(axis=0), np.cov(R,rowvar=False)
-    model = Model()
-    model.hideOutput()
-    model.setRealParam("limits/time",float(limit))
-    model.setRealParam("numerics/feastol",1e-10)
-    u = [model.addVar(lb=0,ub=cap) for _ in range(n)]
-    model.addCons(quicksum(u)==1)
-    if k is not None:
-        z = [model.addVar(vtype="B") for _ in u]
-        for ui,zi in zip(u,z):
-            model.addCons(ui<=cap*zi)
-        model.addCons(quicksum(z)<=k)
-    # Scale both objectives identically for SCIP feasibility tolerances.
-    v = model.addVar(lb=None)
-    quad = quicksum(float(cov[i,j])*u[i]*u[j] for i in range(n) for j in range(n))
-    model.addCons(v >= 10000*(gamma/2*quad-quicksum(float(m)*ui for m,ui in zip(mu,u))))
-    model.setObjective(v,"minimize")
-    model.optimize()
-    reason = str(model.getStatus())
-    info = dict(status=reason,reason=reason,solver="SCIP",seconds=time.perf_counter()-start,
-                best_bound=model.getDualbound()/10000, nodes=model.getNNodes())
-    if model.getNSols()==0:
-        return None, info
-    raw = np.array([model.getVal(ui) for ui in u])
-    # Only remove numerical excursions beyond bounds and binary-forbidden positions.
-    weight = np.clip(raw,0,cap)
-    if k is not None:
-        weight[[model.getVal(zi)<0.5 for zi in z]] = 0
-    violation = max(abs(weight.sum()-1),max(abs(weight-raw)))
-    obj = gamma/2*weight@cov@weight-mu@weight
-    info.update(objective=obj,solver_gap=model.getGap(),primal_violation=violation,
-                solver_incumbent=model.getPrimalbound()/10000,raw_weights=raw.tolist())
-    if violation>1e-7 or abs(info["solver_incumbent"]-obj)>1e-7:
-        info["status"]="failed_residual"
-        return None, info
-    info["status"]="optimal" if reason=="optimal" else "feasible_"+reason
-    return weight, info

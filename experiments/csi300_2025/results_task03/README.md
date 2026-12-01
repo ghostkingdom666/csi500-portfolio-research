@@ -1,6 +1,6 @@
 # 沪深300实验：任务3 公共评价与四类基准
 
-由 `evaluate_task03.py` 生成，只读 `../data` 与 `../results/weights.csv`，**不修改中证500交付**。
+由 `evaluate_task03.py` 生成，只读 `../data` 与 `../results/weights.csv`。
 
 ## 口径
 
