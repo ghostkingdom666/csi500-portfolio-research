@@ -1,0 +1,19 @@
+{
+  "status": "passed",
+  "return_basis": "log",
+  "frozen_files": 617,
+  "model_weight_budgets": 4,
+  "kkt_objectives": 3,
+  "nav_reconstructions": 8,
+  "independent_return_and_drawdown_checks": 8,
+  "cv_folds": 10,
+  "cv_candidates_recomputed": 1000,
+  "cv_lambda": 0.21212121212121215,
+  "cv_lambda_bound_to_final_kkt": "passed",
+  "paper_cv_folds": 10,
+  "paper_cv_candidates_recomputed": 1000,
+  "paper_cv_lambda": 0.3434343434343435,
+  "paper_cv_lambda_bound_to_final_kkt": "passed",
+  "date_boundary": "passed",
+  "label_alignment": "passed"
+}

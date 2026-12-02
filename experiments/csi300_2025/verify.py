@@ -1,5 +1,6 @@
 """Independent file-based audit, including objective/KKT and NAV reconstruction."""
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import math
@@ -13,14 +14,25 @@ sys.path[:0] = [str(REPO / name) for name in ('task02', 'analysis')]
 from models import target, lasso
 from portfolio_diagnostics import paper_target
 
-data, out = ROOT / 'data', ROOT / 'results'
+parser = argparse.ArgumentParser()
+parser.add_argument('--return-basis', choices=('simple', 'log'), default='simple')
+basis = parser.parse_args().return_basis
+suffix = 'log_returns.csv' if basis == 'log' else 'returns.csv'
+data, out = ROOT / 'data', ROOT / ('results_log' if basis == 'log' else 'results')
 manifest = json.loads((data / 'manifest.json').read_text())
 assert all(hashlib.sha256((ROOT / p).read_bytes()).hexdigest() == sha for p, sha in manifest.items())
-train = pd.read_csv(data / 'estimation_returns.csv', index_col=0)
-hold = pd.read_csv(data / 'holding_returns.csv', index_col=0)
+train = pd.read_csv(data / f'estimation_{suffix}', index_col=0)
+hold = pd.read_csv(data / f'holding_{suffix}', index_col=0)
 assert train.columns.equals(hold.columns)
 assert train.index.max() == '2025-03-31' and hold.index.min() == '2025-04-01'
 assert train.shape == (423, 299) and hold.shape == (21, 299)
+if basis == 'log':
+    for prefix, frame in [('estimation', train), ('holding', hold),
+                          ('benchmark', pd.read_csv(data / f'benchmark_{suffix}', index_col=0))]:
+        simple = pd.read_csv(data / f'{prefix}_returns.csv', index_col=0)
+        assert frame.index.equals(simple.index) and frame.columns.equals(simple.columns)
+        np.testing.assert_allclose(np.expm1(frame), simple, atol=1e-14, rtol=0)
+    hold = np.expm1(hold)
 
 
 def verify_cv(x, cv):
@@ -81,15 +93,55 @@ def verify_cv(x, cv):
     return result
 
 
+def verify_paper_cv(x, selection):
+    """Replay the paper-style fold selection without trusting saved scores."""
+    sigma = .04
+    grid = np.linspace(0., 10., 100)
+    order = np.random.RandomState(42).permutation(len(x))
+    assert len(selection['folds']) == 10
+    chosen = []
+    for number, (saved, val) in enumerate(zip(selection['folds'], np.array_split(order, 10)), 1):
+        val = np.sort(val)
+        tr = np.setdiff1d(np.arange(len(x)), val)
+        y, stats = paper_target(x[tr], sigma, ridge=1e-6, method='quad')
+        lambda_max = max(0., float(2 * max(x[tr].T @ y)))
+        candidates = []
+        for lam in grid:
+            if lam >= lambda_max:
+                w = np.zeros(x.shape[1])
+            else:
+                w, info = lasso(x[tr], y, float(lam))
+                assert info['status'] in {'optimal', 'zero_solution'}
+            variance = float(np.var(x[val] @ w, ddof=1))
+            candidates.append((abs(variance - sigma**2), -float(lam), variance))
+        error, negative_lambda, variance = min(candidates)
+        selected = -negative_lambda
+        assert saved['fold'] == number
+        np.testing.assert_allclose(
+            [saved['selected_lambda'], saved['variance_error'], saved['raw_variance']],
+            [selected, error, variance], atol=1e-12, rtol=1e-8,
+            err_msg=f'Paper-style fold {number}: independently replayed selection')
+        for key in ('theta_s', 'theta_a', 'r_c', 'ridge', 'beta_value'):
+            np.testing.assert_allclose(saved['target'][key], stats[key], atol=1e-12, rtol=1e-8)
+        chosen.append(selected)
+    result = float(np.mean(chosen))
+    assert math.isclose(selection['lambda_value'], result)
+    return result
+
+
 x = train.to_numpy()
 cv = json.loads((out / 'cv_selection.json').read_text())
 cv_lambda = verify_cv(x, cv)
+paper_selection = json.loads((out / 'paper_selection.json').read_text())
+paper_lambda = verify_paper_cv(x, paper_selection)
 cv_target, _ = target(x, .04)
 weights = pd.read_csv(out / 'weights.csv')
 metrics = pd.read_csv(out / 'metrics.csv')
 navs = pd.read_csv(out / 'nav.csv', index_col=0)
 diagnostics = {r['model_id']: r for r in json.loads((out / 'diagnostics.json').read_text())}
 assert set(weights.model_id) == {'equal', 'l1_cv', 'l1_eta_0.01', 'paper_style'}
+assert set(weights.return_basis) == {basis}
+assert set(metrics.return_basis) == {basis}
 assert not weights.duplicated(['model_id', 'asset_id']).any()
 for name, group in weights.groupby('model_id'):
     group = group.set_index('asset_id')
@@ -107,7 +159,7 @@ for name, group in weights.groupby('model_id'):
             y, lam = cv_target, .01 * max(0., float(2 * max(x.T @ cv_target)))
         else:
             y, _ = paper_target(x, .04, method='quad')
-            lam = json.loads((out / 'paper_selection.json').read_text())['lambda_value']
+            lam = paper_lambda
         assert math.isclose(d['lambda_value'], lam), f'{name}: lambda differs from diagnostics'
         assert math.isclose(d['target_response'], y[0]), f'{name}: target differs from diagnostics'
         residual = x @ w - y
@@ -128,9 +180,12 @@ for name, group in weights.groupby('model_id'):
         assert abs(values[-1]-1-record.cumulative_return) < 1e-12
         drawdown = min(value/max(values[:i+1])-1 for i,value in enumerate(values))
         assert abs(drawdown-record.max_drawdown) < 1e-12
-report = dict(status='passed', frozen_files=len(manifest), model_weight_budgets=4,
+report = dict(status='passed', return_basis=basis, frozen_files=len(manifest), model_weight_budgets=4,
               kkt_objectives=3, nav_reconstructions=8, independent_return_and_drawdown_checks=8,
               cv_folds=10, cv_candidates_recomputed=1000, cv_lambda=cv_lambda,
-              cv_lambda_bound_to_final_kkt='passed', date_boundary='passed', label_alignment='passed')
+              cv_lambda_bound_to_final_kkt='passed', paper_cv_folds=10,
+              paper_cv_candidates_recomputed=1000, paper_cv_lambda=paper_lambda,
+              paper_cv_lambda_bound_to_final_kkt='passed', date_boundary='passed',
+              label_alignment='passed')
 (out / 'verification.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
 print(json.dumps(report, indent=2))

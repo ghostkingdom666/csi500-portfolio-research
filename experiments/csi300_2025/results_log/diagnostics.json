@@ -1,0 +1,57 @@
+[
+  {
+    "model_id": "paper_style",
+    "lambda_value": 0.3434343434343435,
+    "seconds": 3.1008562999995775,
+    "status": "optimal",
+    "holdings": 11,
+    "max_weight": 0.27888653473467934,
+    "entry_near_limit_assets": [],
+    "entry_one_price_assets": [],
+    "objective": 151.3465060093911,
+    "primal": 0.0,
+    "dual": 7.771561172376096e-16,
+    "complementarity": 1.1377135005162515e-15,
+    "target_response": 0.6011701053724272
+  },
+  {
+    "model_id": "l1_cv",
+    "lambda_value": 0.21212121212121215,
+    "seconds": 23.568794300000263,
+    "status": "optimal",
+    "holdings": 13,
+    "max_weight": 0.21596491911479287,
+    "entry_near_limit_assets": [],
+    "entry_one_price_assets": [],
+    "objective": 121.68028016655137,
+    "primal": 0.0,
+    "dual": 4.163336342344337e-16,
+    "complementarity": 7.025534907083873e-16,
+    "target_response": 0.540249470179625
+  },
+  {
+    "model_id": "l1_eta_0.01",
+    "lambda_value": 0.013324054251364235,
+    "seconds": 0.02854750000005879,
+    "status": "optimal",
+    "holdings": 13,
+    "max_weight": 0.1915558193126559,
+    "entry_near_limit_assets": [],
+    "entry_one_price_assets": [],
+    "objective": 120.0342405950951,
+    "primal": 0.0,
+    "dual": 5.84601811404184e-16,
+    "complementarity": 4.87061845312629e-16,
+    "target_response": 0.540249470179625
+  },
+  {
+    "model_id": "equal",
+    "lambda_value": null,
+    "seconds": 0.0,
+    "status": "optimal",
+    "holdings": 299,
+    "max_weight": 0.0033444816053511705,
+    "entry_near_limit_assets": [],
+    "entry_one_price_assets": []
+  }
+]

@@ -1,5 +1,6 @@
 """Task 02: reuse repository solvers and Task 03's evaluation contract."""
 from pathlib import Path
+import argparse
 import json
 import sys
 import time
@@ -15,13 +16,30 @@ sys.path[:0] = [str(REPO / name) for name in ('task02', 'task03', 'analysis')]
 from models import lasso, target
 from cross_validation import random_kfold_cv
 from portfolio_diagnostics import fit_paper_style, paper_target
-from evalcore import validate_weights, buy_and_hold_nav, rebalanced_nav, performance_metrics
+from evalcore import (validate_weights, buy_and_hold_nav, rebalanced_nav,
+                      performance_metrics, portfolio_log_returns)
 
-data, out = ROOT / 'data', ROOT / 'results'
+parser = argparse.ArgumentParser()
+parser.add_argument('--return-basis', choices=('simple', 'log'), default='simple')
+basis = parser.parse_args().return_basis
+suffix = 'log_returns.csv' if basis == 'log' else 'returns.csv'
+data, out = ROOT / 'data', ROOT / ('results_log' if basis == 'log' else 'results')
 out.mkdir(exist_ok=True)
-train = pd.read_csv(data / 'estimation_returns.csv', index_col='date')
-hold = pd.read_csv(data / 'holding_returns.csv', index_col='date')
+train = pd.read_csv(data / f'estimation_{suffix}', index_col='date')
+hold = pd.read_csv(data / f'holding_{suffix}', index_col='date')
 assert train.columns.equals(hold.columns) and train.index[-1] < hold.index[0]
+
+
+def evaluate_nav(u, returns, policy):
+    entry_date = '2025-03-31'
+    if basis == 'simple':
+        fn = buy_and_hold_nav if policy == 'buy_hold' else rebalanced_nav
+        return fn(u, returns, entry_date)
+    g = portfolio_log_returns(u, returns, policy)
+    return pd.Series(np.exp(np.r_[0., g.cumsum().to_numpy()]),
+                     index=[entry_date, *g.index])
+
+
 x = train.to_numpy()
 began = time.perf_counter()
 paper_raw, paper_u, paper_info = fit_paper_style(x, method='quad')
@@ -60,15 +78,18 @@ for name, raw, u, penalty, response, seconds in models:
     for asset, coefficient, invested in zip(train.columns, raw, u):
         weights.append(dict(model_id=name, asset_id=asset, raw_coefficient=coefficient,
                             invested_weight=invested, data_version='csi300_20250331_baostock_v1',
-                            decision_date='2025-03-31', entry_date='2025-03-31', status='optimal'))
-    for policy, function in [('buy_hold', buy_and_hold_nav), ('daily_rebalanced', rebalanced_nav)]:
-        nav = function(u, hold, '2025-03-31')
+                            return_basis=basis, decision_date='2025-03-31',
+                            entry_date='2025-03-31', status='optimal'))
+    for policy in ('buy_hold', 'daily_rebalanced'):
+        nav = evaluate_nav(u, hold, policy)
         navs[name+'_'+policy] = nav
-        metrics.append(dict(model_id=name, policy=policy, holdings=len(active), **performance_metrics(nav)))
-benchmark = pd.read_csv(data / 'benchmark_returns.csv', index_col='date').loc[hold.index]
-nav = buy_and_hold_nav([1.], benchmark, '2025-03-31')
+        metrics.append(dict(model_id=name, return_basis=basis, policy=policy,
+                            holdings=len(active), **performance_metrics(nav)))
+benchmark = pd.read_csv(data / f'benchmark_{suffix}', index_col='date').loc[hold.index]
+nav = evaluate_nav([1.], benchmark, 'buy_hold')
 navs['csi300_index'] = nav
-metrics.append(dict(model_id='csi300_index', policy='reference', holdings=0, **performance_metrics(nav)))
+metrics.append(dict(model_id='csi300_index', return_basis=basis, policy='reference',
+                    holdings=0, **performance_metrics(nav)))
 pd.DataFrame(weights).to_csv(out / 'weights.csv', index=False)
 pd.DataFrame(metrics).to_csv(out / 'metrics.csv', index=False)
 pd.DataFrame(navs).to_csv(out / 'nav.csv', index_label='date')
@@ -81,7 +102,7 @@ for filename, obj in [('cv_selection.json', cv), ('paper_selection.json', paper_
 code_files = [REPO / 'task02' / 'models.py', REPO / 'task02' / 'cross_validation.py',
               REPO / 'task03' / 'evalcore.py', REPO / 'analysis' / 'portfolio_diagnostics.py',
               Path(__file__)]
-provenance = dict(python=platform.python_version(), packages={p:version(p) for p in ['numpy','scipy','pandas','pyscipopt','baostock']},
+provenance = dict(return_basis=basis, python=platform.python_version(), packages={p:version(p) for p in ['numpy','scipy','pandas','pyscipopt','baostock']},
                   code_sha256={p.relative_to(REPO).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in code_files},
                   data_manifest_sha256=hashlib.sha256((data/'manifest.json').read_bytes()).hexdigest())
 (out/'run_manifest.json').write_text(json.dumps(provenance, indent=2), encoding='utf-8')

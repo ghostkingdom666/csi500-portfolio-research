@@ -36,9 +36,9 @@ TASK02 = HERE / "results"
 OUT = HERE / "results_task03"
 
 ENTRY = "2025-03-31"
-MODEL_ORDER = ["l1_cv", "paper_style", "l1_eta_0.01", "equal"]
-ROLES = {"l1_cv": "main", "paper_style": "sensitivity",
-         "l1_eta_0.01": "sensitivity", "equal": "main",
+MODEL_ORDER = ["paper_style", "l1_cv", "l1_eta_0.01", "equal"]
+ROLES = {"paper_style": "main", "l1_cv": "implementation_comparison",
+         "l1_eta_0.01": "sensitivity", "equal": "baseline",
          "mv": "main", "cvar_a95": "main", "var_a95_s0": "main"}
 
 PROTOCOL = {
@@ -82,17 +82,17 @@ def add(checks, name, ok, detail=""):
     checks.append({"check": name, "passed": bool(ok), "detail": str(detail)})
 
 
-def load_inputs():
+def load_inputs(task02):
     manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
     quality = json.loads((DATA / "quality.json").read_text(encoding="utf-8"))
     est = pd.read_csv(DATA / "estimation_returns.csv", index_col="date")
     hold = pd.read_csv(DATA / "holding_returns.csv", index_col="date")
     bench = pd.read_csv(DATA / "benchmark_returns.csv", index_col="date")
     entry = pd.read_csv(DATA / "entry_status.csv", dtype={"asset_id": str})
-    weights = pd.read_csv(TASK02 / "weights.csv", dtype={"asset_id": str})
-    t2_metrics = pd.read_csv(TASK02 / "metrics.csv")
-    t2_nav = pd.read_csv(TASK02 / "nav.csv", index_col="date")
-    diagnostics = json.loads((TASK02 / "diagnostics.json").read_text(encoding="utf-8"))
+    weights = pd.read_csv(task02 / "weights.csv", dtype={"asset_id": str})
+    t2_metrics = pd.read_csv(task02 / "metrics.csv")
+    t2_nav = pd.read_csv(task02 / "nav.csv", index_col="date")
+    diagnostics = json.loads((task02 / "diagnostics.json").read_text(encoding="utf-8"))
     return dict(manifest=manifest, quality=quality, est=est, hold=hold,
                 bench=bench, entry=entry, weights=weights,
                 t2_metrics=t2_metrics, t2_nav=t2_nav, diagnostics=diagnostics)
@@ -143,8 +143,9 @@ def evaluate_model(model, u, hold, ctx):
     return nav, m
 
 
-def main(out: Path) -> int:
-    inputs = load_inputs()
+def main(out: Path, return_basis: str) -> int:
+    task02 = TASK02 if return_basis == "simple" else HERE / "results_log"
+    inputs = load_inputs(task02)
     checks = []
     check_inputs(inputs, checks)
     est, hold, bench = inputs["est"], inputs["hold"], inputs["bench"]
@@ -182,13 +183,14 @@ def main(out: Path) -> int:
         nav, m = evaluate_model(model, u, hold, check_ctx)
         navs[model] = nav
         rows.append(dict(model_id=model, role=ROLES[model], source="task02",
-                         status=status, policy="buy_hold",
+                         status=status, return_basis=return_basis, policy="buy_hold",
                          n_assets=int((u > 1e-8).sum()), **m,
                          max_weight=float(u.max()), solver="task02",
                          seconds=diag.get("seconds"), lambda_value=diag.get("lambda_value"),
                          note=""))
         comp_rows.append(dict(model_id=model, role=ROLES[model], source="task02",
-                              status=status, n_assets=int((u > 1e-8).sum()),
+                              status=status, return_basis=return_basis,
+                              n_assets=int((u > 1e-8).sum()),
                               **m, max_weight=float(u.max()),
                               solver="task02", seconds=diag.get("seconds"),
                               lambda_value=diag.get("lambda_value"), note=""))
@@ -235,14 +237,15 @@ def main(out: Path) -> int:
             add(checks, "mv:risk_binding", abs(info["risk_daily"] - 0.02) < 1e-6,
                 info["risk_daily"])
         rows.append(dict(model_id=model_id, role=ROLES[model_id], source="task03",
-                         status=info.get("status"), policy="buy_hold",
+                         status=info.get("status"), return_basis="simple", policy="buy_hold",
                          n_assets=int((u > 1e-8).sum()), **m,
                          max_weight=float(u.max()), solver=info.get("solver"),
                          seconds=info.get("seconds"), alpha=info.get("alpha", np.nan),
                          loss_max=0.017 if model_id in ("cvar_a95",) else np.nan,
                          note=note))
         comp_rows.append(dict(model_id=model_id, role=ROLES[model_id], source="task03",
-                              status=info.get("status"), n_assets=int((u > 1e-8).sum()),
+                              status=info.get("status"), return_basis="simple",
+                              n_assets=int((u > 1e-8).sum()),
                               **m, max_weight=float(u.max()), solver=info.get("solver"),
                               seconds=info.get("seconds"), objective=info.get("objective"),
                               note=note))
@@ -272,13 +275,15 @@ def main(out: Path) -> int:
         add(checks, f"{model_id}:var_within_limit",
             info["empirical_var"] <= 0.017 + 1e-10, info["empirical_var"])
         rows.append(dict(model_id=model_id, role=ROLES.get(model_id, "sensitivity"),
-                         source="task03", status=info.get("status"), policy="buy_hold",
+                         source="task03", status=info.get("status"),
+                         return_basis="simple", policy="buy_hold",
                          n_assets=int((u > 1e-8).sum()), **m,
                          max_weight=float(u.max()), solver=info.get("solver"),
                          seconds=info.get("seconds"), alpha=0.95, loss_max=0.017,
                          budget=3000, seed=seed, note=note))
         comp_rows.append(dict(model_id=model_id, role=ROLES.get(model_id, "sensitivity"),
                               source="task03", status=info.get("status"),
+                              return_basis="simple",
                               n_assets=int((u > 1e-8).sum()), **m,
                               max_weight=float(u.max()), solver=info.get("solver"),
                               seconds=info.get("seconds"), objective=info.get("objective"),
@@ -296,10 +301,10 @@ def main(out: Path) -> int:
     navs["csi300_index"] = nav
     m = performance_metrics(nav)
     rows.append(dict(model_id="csi300_index", role="reference", source="reference",
-                     status="reference", policy="reference", n_assets="",
+                     status="reference", return_basis="simple", policy="reference", n_assets="",
                      **m, max_weight="", note="沪深300价格指数，仅作参照"))
     comp_rows.append(dict(model_id="csi300_index", role="reference",
-                          source="reference", status="reference", **m,
+                          source="reference", status="reference", return_basis="simple", **m,
                           note="沪深300价格指数，仅作参照"))
     for date, r in nav.pct_change().dropna().items():
         daily_rows.append({"date": date, "model_id": "csi300_index",
@@ -330,7 +335,8 @@ def main(out: Path) -> int:
     out.mkdir(parents=True, exist_ok=True)
     (out / "figures").mkdir(exist_ok=True)
     metrics = pd.DataFrame(rows)
-    metrics_fields = ["model_id", "role", "source", "status", "policy", "n_assets",
+    metrics_fields = ["model_id", "role", "source", "status", "return_basis",
+                      "policy", "n_assets",
                       "n_days", "cumulative_return", "annualized_return",
                       "annualized_vol", "sharpe", "max_drawdown", "final_nav",
                       "max_weight", "daily_mean", "daily_sd", "solver", "seconds",
@@ -364,6 +370,9 @@ def main(out: Path) -> int:
 
     manifest = {
         "task": "task03-csi300",
+        "task02_return_basis": return_basis,
+        "benchmark_estimation_return_basis": "simple",
+        "task02_weights_sha256": sha256(task02 / "weights.csv"),
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "data_version": PROTOCOL["data_version"],
         "entry_date": ENTRY,
@@ -400,11 +409,12 @@ def write_figures(navs, out):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    main = [m for m in ["l1_cv", "equal", "mv", "cvar_a95", "var_a95_s0",
-                        "csi300_index"] if m in navs]
+    main = [m for m in ["paper_style", "l1_cv", "equal", "mv", "cvar_a95",
+                        "var_a95_s0", "csi300_index"] if m in navs]
     if not main:
         return
-    labels = {"l1_cv": "L1 CV (main)", "equal": "Equal weight",
+    labels = {"paper_style": "Paper-style L1 (main)",
+              "l1_cv": "L1 CV (implementation comparison)", "equal": "Equal weight",
               "mv": "Mean-variance (sigma<=2%)",
               "cvar_a95": "CVaR 95% (L<=1.7%)",
               "var_a95_s0": "VaR heuristic 95%",
@@ -441,5 +451,8 @@ def write_figures(navs, out):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=OUT)
-    sys.exit(main(parser.parse_args().output))
+    parser.add_argument("--return-basis", choices=("simple", "log"), default="simple")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    out = args.output or (OUT if args.return_basis == "simple" else HERE / "results_task03_log")
+    sys.exit(main(out, args.return_basis))

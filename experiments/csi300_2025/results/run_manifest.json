@@ -1,4 +1,5 @@
 {
+  "return_basis": "simple",
   "python": "3.12.14",
   "packages": {
     "numpy": "2.4.6",
@@ -10,9 +11,9 @@
   "code_sha256": {
     "task02/models.py": "1956ce966dcb38fd5aff62a57a20fcb3ac2ebfa8f28e787e76e24b3ddd61b2f8",
     "task02/cross_validation.py": "f5e10a70e11ebb64d4b6c26cb72de6159acf58454e544733afb46e4a24e73a6c",
-    "task03/evalcore.py": "7ce33e190c95ace8a7d19f7d67f5ca0905cf41283e3b242ef95799a8aca50ae5",
+    "task03/evalcore.py": "52a97945a67ea422709b7938f62298072b7e7f6d2996335fd7e816d37ea94e5e",
     "analysis/portfolio_diagnostics.py": "c97851d3042267c89a6a7c4df5f3677349d4314a1fd352a795ea09187bcbb7db",
-    "experiments/csi300_2025/run_models.py": "38ceeae00a03224f7ecd5bd99723819d013d6a459ff5e1537e743202e596188b"
+    "experiments/csi300_2025/run_models.py": "aa719126280dbd9e934abed3c6d29f89d53efbe4f4948736f71e2c0f7084cad7"
   },
-  "data_manifest_sha256": "e70e889ab985648fb1fc225335a2be84753b3b486801cef1281d615efdcacf4a"
+  "data_manifest_sha256": "03db0411f4cb8ced3678a1f2cf5efe21f984d0126d6d8a539320e484443bf261"
 }

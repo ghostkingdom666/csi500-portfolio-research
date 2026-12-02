@@ -1,12 +1,19 @@
 {
   "status": "passed",
-  "frozen_files": 613,
+  "return_basis": "simple",
+  "frozen_files": 617,
   "model_weight_budgets": 4,
   "kkt_objectives": 3,
   "nav_reconstructions": 8,
   "independent_return_and_drawdown_checks": 8,
   "cv_folds": 10,
-  "cv_candidates": 1000,
+  "cv_candidates_recomputed": 1000,
+  "cv_lambda": 0.2727272727272727,
+  "cv_lambda_bound_to_final_kkt": "passed",
+  "paper_cv_folds": 10,
+  "paper_cv_candidates_recomputed": 1000,
+  "paper_cv_lambda": 0.43434343434343436,
+  "paper_cv_lambda_bound_to_final_kkt": "passed",
   "date_boundary": "passed",
   "label_alignment": "passed"
 }
