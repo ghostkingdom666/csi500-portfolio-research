@@ -137,6 +137,10 @@ python experiments/csi300_2025/evaluate_task03.py --return-basis log
 |固定η=0.01|13|+4.68%|4.25%|
 |同池等权|299|−3.48%|8.17%|
 
+## 数据可视化
+
+运行`python experiments/csi300_2025/visualize_data.py`，离线生成`visualizations/index.html`及三张SVG图。默认OHLC样例为浦发银行（`sh.600000`），可用`--asset sh.600009`等参数更换样例证券。收益折线为沪深300指数后复权对数收益率；分布图为299只研究子集在估计期和检验期的资产-日对数收益率。蜡烛图的OHLC价格未复权，适合展示日内开高低收结构，不用于计算收益。
+
 ## 任务3 公共评价补充（2026-11-29）
 
 `evaluate_task03.py` 复用仓库 `task03` 的 `evalcore`/`benchmarks`，在本实验的 21 天窗口上补齐四类基准（等权由任务2 交付，另补 MV、CVaR95、VaR 启发式），并独立复算任务2 的 4 个模型。结果、参数依据、VaR 退化说明与校验记录见 [results_task03/README.md](results_task03/README.md)。
