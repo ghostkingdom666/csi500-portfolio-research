@@ -1,6 +1,6 @@
 {
   "task": "task03-csi300",
-  "generated_at": "2026-12-01T11:10:52+00:00",
+  "generated_at": "2026-12-02T06:39:56+00:00",
   "data_version": "csi300_20250331_baostock_v1",
   "entry_date": "2025-03-31",
   "test_start": "2025-04-01",
@@ -66,7 +66,7 @@
     "entry_status.csv": "12a3d81c5b0c616b3e69d99ab130d7ae52821df6b68da9f8b9610edd71b2f26c"
   },
   "environment": {
-    "python": "3.12.14",
+    "python": "3.14.6",
     "numpy": "2.4.6",
     "pandas": "3.0.3",
     "scipy": "1.18.0"

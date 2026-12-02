@@ -30,17 +30,39 @@
 | 固定 η=0.01 | 13 | +4.78% | 22.04% | −4.48% |
 | CVaR95（L≤1.7%） | 15 | +4.01% | 26.24% | −5.71% |
 | VaR 启发式 95%（seed 0） | 15 | +4.01% | 26.24% | −5.71% |
-| 同池等权 | 299 | −3.48% | 28.32% | −8.18% |
+| 同池等权 | 299 | −3.48% | 28.32% | −8.17% |
 | 沪深300价格指数（参照） | — | −3.00% | 26.50% | −7.67% |
 
 **VaR 退化说明**：CVaR≥VaR，CVaR95 解同时满足 VaR 限额，且在候选中估计期均值最高；三个种子都选中 `cvar_a95`，所以 VaR 行与 CVaR 行相同。这是启发式在候选集内的退化结果，不代表两个问题的全局解相同，也不应据此宣称 VaR 独立占优。
+
+## 四个旧基准补充（2026-12-01）
+
+旧版 `task03/simple_baselines.py` 的四个固定规则已在沪深300 299 股池上重跑，参数沿用旧版（k=20；动量 126 日回看、跳过最近 21 日；低波动最近 60 日）。结果单独存放，**不并入主比较表**。
+
+| 方法 | 持仓 | 累计收益 | 年化波动 | 最大回撤 | 信号区间 |
+|---|---:|---:|---:|---:|---|
+| 低波动 Top20 | 20 | +0.80% | 19.41% | −4.09% | 2024-12-27～2025-03-31（60 日） |
+| GMV | 31 | +1.62% | 15.52% | −3.30% | 全 423 日 |
+| 波动率倒数 | 299 | −2.73% | 25.99% | −7.27% | 全 423 日 |
+| 动量 Top20 | 20 | −3.57% | 43.55% | −12.80% | 2024-09-19～2025-02-28（105 日） |
+
+这是旧方法在沪深300 池上的重跑，不是原中证500 100 股池的旧数字（后者 −18.34/−28.56/−51.22/−13.85 仍在 `task03/results/`）。运行：`python experiments/csi300_2025/evaluate_simple_baselines.py`。
+
+## 失败状态处理（2026-12-01 修订）
+
+- 任务2 模型按上游 `status` 原样记录；非 `optimal` 不再被写成 `optimal`，也不进入净值；
+- CVaR 无解时不向 VaR 传空 warm start，VaR 以等权、单资产顶点和随机候选继续；
+- MV/CVaR/VaR 任一失败只记录该行，绘图只画存在的模型；
+- `weights_benchmarks.csv` 导出全部可用基准权重（含 VaR 三个种子），`status` 按实际状态写。
+
+已用注入测试验证：上游 `solver_failure`、MV 不可行、CVaR 不可行三种情况同时出现时，脚本正常结束并保留状态行。
 
 ## 校验
 
 - 41 项契约检查：数据 SHA256、标签顺序、423/21 天、建仓日、权重预算、建仓可交易性、MV/CVaR 约束绑定、VaR 限额；
 - 8 项独立复算：4 个任务2 模型的累计、年化、波动、夏普、最大回撤、期末净值与 `../results/metrics.csv` 一致（<1e-10），逐日净值与 `../results/nav.csv` 一致（<1e-10）；等权复算与任务2 一致；
-- 运行：`python experiments/csi300_2025/evaluate_task03.py`（依赖与仓库 task03 相同）。
+- 运行：`python experiments/csi300_2025/evaluate_task03.py`；四个旧基准另运行 `evaluate_simple_baselines.py`，16 项检查见 `simple_baselines_checks.txt`。
 
 ## 文件
 
-`metrics.csv`、`comparison.csv`、`nav.csv`、`daily_returns.csv`、`weights_benchmarks.csv`、`checks.txt`、`verification.txt`、`protocol.json`、`run_manifest.json`、`figures/`。
+`metrics.csv`、`comparison.csv`、`nav.csv`、`daily_returns.csv`、`weights_benchmarks.csv`、`simple_baselines.csv`、`weights_simple_baselines.csv`、`simple_baselines_checks.txt`、`simple_baselines_manifest.json`、`checks.txt`、`verification.txt`、`protocol.json`、`run_manifest.json`、`figures/`。

@@ -119,13 +119,16 @@ def check_inputs(inputs, checks):
     add(checks, "last_holding_return_2025-04-30",
         hold.index[-1] == "2025-04-30", hold.index[-1])
     for model in MODEL_ORDER:
-        w = weights[weights.model_id == model].set_index("asset_id")["invested_weight"]
+        sub = weights[weights.model_id == model]
+        status = set(sub["status"]) if len(sub) else set()
+        add(checks, f"{model}:status_present", bool(status) and "" not in status, status)
+        if status != {"optimal"}:
+            # 上游失败/不可行模型：保留原状态，不做权重校验，也不阻断其他模型。
+            continue
+        w = sub.set_index("asset_id")["invested_weight"]
         add(checks, f"{model}:budget_one", abs(float(w.sum()) - 1.0) <= 1e-8,
             float(w.sum()))
         add(checks, f"{model}:nonnegative", bool((w >= -1e-12).all()), float(w.min()))
-        add(checks, f"{model}:status_optimal",
-            set(weights[weights.model_id == model]["status"]) == {"optimal"},
-            set(weights[weights.model_id == model]["status"]))
 
 
 def evaluate_model(model, u, hold, ctx):
@@ -153,19 +156,39 @@ def main(out: Path) -> int:
     check_ctx = {"entry": entry_status, "checks": checks}
 
     for model in MODEL_ORDER:
-        w = inputs["weights"][inputs["weights"].model_id == model].set_index("asset_id")
-        u = validate_weights(w["invested_weight"].reindex(ids), ids)
+        sub = inputs["weights"][inputs["weights"].model_id == model]
+        status = str(sub["status"].iloc[0]) if len(sub) else "missing"
+        diag = next((d for d in inputs["diagnostics"] if d["model_id"] == model), {})
+        if status != "optimal":
+            # 上游失败模型保留原状态与空业绩，不重写成 optimal。
+            rows.append(dict(model_id=model, role=ROLES[model], source="task02",
+                             status=status, policy="buy_hold", n_assets="",
+                             note=f"upstream status={status}; 不评价"))
+            comp_rows.append(dict(model_id=model, role=ROLES[model], source="task02",
+                                  status=status, solver="task02",
+                                  seconds=diag.get("seconds"),
+                                  note=f"upstream status={status}; 不评价"))
+            continue
+        w = sub.set_index("asset_id")["invested_weight"].reindex(ids)
+        try:
+            u = validate_weights(w, ids)
+        except ValueError as exc:
+            rows.append(dict(model_id=model, role=ROLES[model], source="task02",
+                             status="fail", policy="buy_hold", n_assets="",
+                             note=str(exc)))
+            comp_rows.append(dict(model_id=model, role=ROLES[model], source="task02",
+                                  status="fail", note=str(exc)))
+            continue
         nav, m = evaluate_model(model, u, hold, check_ctx)
         navs[model] = nav
-        diag = next(d for d in inputs["diagnostics"] if d["model_id"] == model)
         rows.append(dict(model_id=model, role=ROLES[model], source="task02",
-                         status="optimal", policy="buy_hold",
+                         status=status, policy="buy_hold",
                          n_assets=int((u > 1e-8).sum()), **m,
                          max_weight=float(u.max()), solver="task02",
                          seconds=diag.get("seconds"), lambda_value=diag.get("lambda_value"),
                          note=""))
         comp_rows.append(dict(model_id=model, role=ROLES[model], source="task02",
-                              status="optimal", n_assets=int((u > 1e-8).sum()),
+                              status=status, n_assets=int((u > 1e-8).sum()),
                               **m, max_weight=float(u.max()),
                               solver="task02", seconds=diag.get("seconds"),
                               lambda_value=diag.get("lambda_value"), note=""))
@@ -175,15 +198,18 @@ def main(out: Path) -> int:
     # ---- 基准：等权、MV、CVaR、VaR 启发式（只读估计期） ----
     R = est.to_numpy()
     # 等权由任务2 交付（299 只 1/N），这里只复算核对，不重复列出。
-    equal_u = np.full(len(ids), 1.0 / len(ids))
-    equal_nav = buy_and_hold_nav(equal_u, hold, ENTRY)
-    add(checks, "equal:reproduced_from_task02",
-        float(np.max(np.abs(equal_nav.to_numpy() - navs["equal"].to_numpy()))) < 1e-12,
-        f"max diff={float(np.max(np.abs(equal_nav.to_numpy() - navs['equal'].to_numpy()))):.3e}")
+    if "equal" in navs:
+        equal_u = np.full(len(ids), 1.0 / len(ids))
+        equal_nav = buy_and_hold_nav(equal_u, hold, ENTRY)
+        diff = float(np.max(np.abs(equal_nav.to_numpy() - navs["equal"].to_numpy())))
+        add(checks, "equal:reproduced_from_task02", diff < 1e-12, f"max diff={diff:.3e}")
     plans = [("mv", mean_variance(R, PROTOCOL["benchmarks"]["mv"]["sigma_max_daily"],
                                   ids, mu=mu.to_numpy()))]
     cvar_w, cvar_info = cvar_portfolio(R, 0.95, 0.017, ids, mu=mu.to_numpy())
     plans.append(("cvar_a95", (cvar_w, cvar_info)))
+    # CVaR 无解时不把空权重交给 VaR：warm start 仅在成功时提供。
+    cvar_ok = cvar_w is not None and cvar_info.get("status") == "optimal"
+    var_warm = {"cvar_a95": cvar_w} if cvar_ok else {}
 
     bench_weights = {}
     for model_id, (w, info) in plans:
@@ -197,7 +223,7 @@ def main(out: Path) -> int:
                                   note=info.get("reason", "")))
             continue
         u = validate_weights(w, ids)
-        bench_weights[model_id] = u
+        bench_weights[model_id] = (u, info.get("status"))
         nav, m = evaluate_model(model_id, u, hold, check_ctx)
         navs[model_id] = nav
         note = ""
@@ -226,13 +252,19 @@ def main(out: Path) -> int:
     for seed in PROTOCOL["benchmarks"]["var_heuristic"]["seeds"]:
         model_id = f"var_a95_s{seed}"
         w, info = var_heuristic(R, 0.95, 0.017, ids, 3000, seed,
-                                mu=mu.to_numpy(), warm_starts={"cvar_a95": cvar_w})
+                                mu=mu.to_numpy(), warm_starts=var_warm)
         if w is None:
             rows.append(dict(model_id=model_id, role=ROLES.get(model_id, "sensitivity"),
                              source="task03", status=info.get("status"), policy="buy_hold",
                              n_assets="", note=info.get("reason", "")))
+            comp_rows.append(dict(model_id=model_id, role=ROLES.get(model_id, "sensitivity"),
+                                  source="task03", status=info.get("status"),
+                                  solver=info.get("solver"), seconds=info.get("seconds"),
+                                  alpha=0.95, loss_max=0.017, budget=3000, seed=seed,
+                                  note=info.get("reason", "")))
             continue
         u = validate_weights(w, ids)
+        bench_weights[model_id] = (u, info.get("status"))
         nav, m = evaluate_model(model_id, u, hold, check_ctx)
         navs[model_id] = nav
         note = (f"选中 {info.get('selected_candidate_id')}；可行 {info.get('feasible_count')}；"
@@ -278,6 +310,8 @@ def main(out: Path) -> int:
     t2m = inputs["t2_metrics"].set_index(["model_id", "policy"])
     t2nav = inputs["t2_nav"]
     for model in MODEL_ORDER:
+        if model not in navs:
+            continue
         got = next(r for r in rows if r["model_id"] == model)
         ref = t2m.loc[(model, "buy_hold")]
         diffs = {k: abs(float(got[k]) - float(ref[k])) for k in
@@ -314,10 +348,10 @@ def main(out: Path) -> int:
 
     weight_rows = []
     names = {}
-    for model_id, u in bench_weights.items():
+    for model_id, (u, status) in bench_weights.items():
         for a, x in zip(ids, u):
             weight_rows.append(dict(model_id=model_id, asset_id=a,
-                                    invested_weight=float(x), status="optimal"))
+                                    invested_weight=float(x), status=status))
     pd.DataFrame(weight_rows).to_csv(out / "weights_benchmarks.csv", index=False,
                                      encoding="utf-8")
 
@@ -366,7 +400,10 @@ def write_figures(navs, out):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    main = ["l1_cv", "equal", "mv", "cvar_a95", "var_a95_s0", "csi300_index"]
+    main = [m for m in ["l1_cv", "equal", "mv", "cvar_a95", "var_a95_s0",
+                        "csi300_index"] if m in navs]
+    if not main:
+        return
     labels = {"l1_cv": "L1 CV (main)", "equal": "Equal weight",
               "mv": "Mean-variance (sigma<=2%)",
               "cvar_a95": "CVaR 95% (L<=1.7%)",

@@ -1,0 +1,39 @@
+{
+  "task": "task03-csi300-simple-baselines",
+  "generated_at": "2026-12-02T06:40:07+00:00",
+  "data_version": "csi300_20250331_baostock_v1",
+  "entry_date": "2025-03-31",
+  "n_test_return_days": 21,
+  "parameters": {
+    "gmv": {},
+    "inverse_volatility": {},
+    "momentum_top20": {
+      "k": 20,
+      "lookback": 126,
+      "skip": 21
+    },
+    "low_volatility_top20": {
+      "k": 20,
+      "lookback": 60
+    }
+  },
+  "note": "四个方法来自 task03/simple_baselines.py 的旧版实现，原用于中证500 100股；本文件只在沪深300 299股池上重跑并记录，不并入主比较表。",
+  "inputs": {
+    "estimation_returns.csv": "0d0c06be17ed4de5873b8b288a54d844a1118fb82da8bc94bb8f76377ae39000",
+    "holding_returns.csv": "140254eedc459af50c731da3be0d52160c9b23bfcd634f531a9185af973159ab",
+    "entry_status.csv": "12a3d81c5b0c616b3e69d99ab130d7ae52821df6b68da9f8b9610edd71b2f26c"
+  },
+  "environment": {
+    "python": "3.14.6",
+    "numpy": "2.4.6",
+    "pandas": "3.0.3",
+    "scipy": "1.18.0"
+  },
+  "checks_passed": 16,
+  "checks_total": 16,
+  "outputs": {
+    "simple_baselines.csv": "f4e520c0abac2331fcea19ee82746d2a7bab300ef1c51cabab0df0edd4b495bf",
+    "weights_simple_baselines.csv": "175d928063494c25fc948af358efe8a62c2d078c8c2bec6c367c6e8d3afa2aa3",
+    "simple_baselines_checks.txt": "51aff4291ba11734da3da259cb8e34c5a72bf1081e45e101bd8b5384bfaf6801"
+  }
+}
